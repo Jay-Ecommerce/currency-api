@@ -1,0 +1,139 @@
+openapi: 3.0.3
+info:
+  title: Currency API
+  description: >
+    Stateless currency conversion and exchange-rate API. Rates sourced from
+    the European Central Bank via Frankfurter. No data is persisted or logged.
+  version: "1.0.0"
+  contact:
+    name: API support
+    email: jonashaemmerle0504@gmail.com
+servers:
+  - url: https://currency-api.jay-trading.workers.dev
+    description: Production
+
+paths:
+  /health:
+    get:
+      operationId: health
+      summary: Liveness check
+      security: []
+      responses:
+        "200":
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+                  timestamp: { type: string, format: date-time }
+
+  /v1/rates:
+    get:
+      operationId: getLatestRates
+      summary: Get the latest exchange rates for a base currency
+      parameters:
+        - name: base
+          in: query
+          required: true
+          schema: { type: string, example: EUR }
+          description: 3-letter ISO 4217 currency code.
+        - name: symbols
+          in: query
+          schema: { type: string, example: "USD,GBP" }
+          description: Optional comma-separated list of currency codes to limit the response to.
+      responses:
+        "200":
+          description: Latest rates
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  amount: { type: number }
+                  base: { type: string }
+                  date: { type: string, format: date }
+                  rates:
+                    type: object
+                    additionalProperties: { type: number }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "502": { $ref: "#/components/responses/UpstreamError" }
+
+  /v1/convert:
+    get:
+      operationId: convertAmount
+      summary: Convert an amount from one currency to another
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, example: EUR }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, example: USD }
+        - name: amount
+          in: query
+          schema: { type: number, default: 1, minimum: 0 }
+      responses:
+        "200":
+          description: Conversion result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  from: { type: string }
+                  to: { type: string }
+                  amount: { type: number }
+                  rate: { type: number }
+                  result: { type: number }
+                  date: { type: string, format: date }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "502": { $ref: "#/components/responses/UpstreamError" }
+
+  /v1/currencies:
+    get:
+      operationId: listCurrencies
+      summary: List all supported currency codes and names
+      responses:
+        "200":
+          description: Supported currencies
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  currencies:
+                    type: object
+                    additionalProperties: { type: string }
+        "502": { $ref: "#/components/responses/UpstreamError" }
+
+components:
+  responses:
+    BadRequest:
+      description: Invalid request parameters
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error: { type: string }
+              message: { type: string }
+    UpstreamError:
+      description: The upstream exchange rate provider is unreachable or returned an error
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error: { type: string }
+              message: { type: string }
+  securitySchemes:
+    RapidAPIProxySecret:
+      type: apiKey
+      in: header
+      name: X-RapidAPI-Proxy-Secret
+security:
+  - RapidAPIProxySecret: []
