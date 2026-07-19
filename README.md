@@ -12,11 +12,16 @@ conventions.
 |---|---|---|
 | `GET /v1/rates` | `base` (required, ISO 4217 code), `symbols` (optional, comma-separated codes) | Latest exchange rates for a base currency |
 | `GET /v1/convert` | `from`, `to` (required, ISO 4217 codes), `amount` (optional, default 1) | Converts an amount between two currencies |
+| `GET /v1/historical` | `date` (required, YYYY-MM-DD), `from`, `to` (required, ISO 4217 codes) | Historical exchange rate for a specific past date |
 | `GET /v1/currencies` | — | List of supported currency codes and names |
 | `GET /health` | — | No API key required |
 
 ```bash
 curl "https://currency-api.<your-subdomain>.workers.dev/v1/convert?from=EUR&to=USD&amount=100" \
+  -H "X-RapidAPI-Key: <your-rapidapi-key>" \
+  -H "X-RapidAPI-Host: currency-api.p.rapidapi.com"
+
+curl "https://currency-api.<your-subdomain>.workers.dev/v1/historical?date=2024-01-15&from=USD&to=EUR" \
   -H "X-RapidAPI-Key: <your-rapidapi-key>" \
   -H "X-RapidAPI-Host: currency-api.p.rapidapi.com"
 ```

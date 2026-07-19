@@ -93,6 +93,46 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "502": { $ref: "#/components/responses/UpstreamError" }
 
+  /v1/historical:
+    get:
+      operationId: getHistoricalRate
+      summary: Get the exchange rate between two currencies on a specific past date
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema: { type: string, format: date, example: "2024-01-15" }
+          description: >
+            Date in YYYY-MM-DD format. Must not be in the future or before
+            1999-01-04 (earliest available ECB reference rate data).
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, example: USD }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, example: EUR }
+      responses:
+        "200":
+          description: Historical rate
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  from: { type: string }
+                  to: { type: string }
+                  rate: { type: number }
+                  date:
+                    type: string
+                    format: date
+                    description: >
+                      The actual trading date the rate was resolved to (a
+                      weekend/holiday date snaps to the prior business day).
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "502": { $ref: "#/components/responses/UpstreamError" }
+
   /v1/currencies:
     get:
       operationId: listCurrencies

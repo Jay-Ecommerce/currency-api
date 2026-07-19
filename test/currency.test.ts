@@ -117,3 +117,73 @@ describe("GET /v1/convert", () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe("GET /v1/historical", () => {
+  it("returns the historical rate for a valid date", async () => {
+    mockFetchOnce({ amount: 1, base: "USD", date: "2024-01-15", rates: { EUR: 0.912 } });
+    const res = await app.request("/v1/historical?date=2024-01-15&from=USD&to=EUR", { headers: AUTH_HEADERS }, TEST_ENV);
+    expect(res.status).toBe(200);
+    const body = await readJson(res);
+    expect(body.from).toBe("USD");
+    expect(body.to).toBe("EUR");
+    expect(body.rate).toBe(0.912);
+    expect(body.date).toBe("2024-01-15");
+  });
+
+  it("short-circuits when from and to are the same currency, without calling upstream", async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    const res = await app.request("/v1/historical?date=2024-01-15&from=EUR&to=EUR", { headers: AUTH_HEADERS }, TEST_ENV);
+    expect(res.status).toBe(200);
+    const body = await readJson(res);
+    expect(body.rate).toBe(1);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("rejects a missing date parameter", async () => {
+    const res = await app.request("/v1/historical?from=USD&to=EUR", { headers: AUTH_HEADERS }, TEST_ENV);
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects a malformed date", async () => {
+    const res = await app.request("/v1/historical?date=15-01-2024&from=USD&to=EUR", { headers: AUTH_HEADERS }, TEST_ENV);
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects an invalid calendar date", async () => {
+    const res = await app.request("/v1/historical?date=2024-02-30&from=USD&to=EUR", { headers: AUTH_HEADERS }, TEST_ENV);
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects a future date", async () => {
+    const res = await app.request("/v1/historical?date=2099-01-01&from=USD&to=EUR", { headers: AUTH_HEADERS }, TEST_ENV);
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects a date before Frankfurter's earliest available data", async () => {
+    const res = await app.request("/v1/historical?date=1990-01-01&from=USD&to=EUR", { headers: AUTH_HEADERS }, TEST_ENV);
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects a malformed 'from' currency code", async () => {
+    const res = await app.request("/v1/historical?date=2024-01-15&from=US1&to=EUR", { headers: AUTH_HEADERS }, TEST_ENV);
+    expect(res.status).toBe(400);
+  });
+
+  it("returns 400 when the upstream reports an unknown currency", async () => {
+    mockFetchOnce({}, 404);
+    const res = await app.request("/v1/historical?date=2024-01-15&from=USD&to=ZZZ", { headers: AUTH_HEADERS }, TEST_ENV);
+    expect(res.status).toBe(400);
+  });
+
+  it("returns 502 when the upstream provider is unreachable", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("network down");
+      }),
+    );
+    const res = await app.request("/v1/historical?date=2024-01-15&from=USD&to=EUR", { headers: AUTH_HEADERS }, TEST_ENV);
+    expect(res.status).toBe(502);
+  });
+});

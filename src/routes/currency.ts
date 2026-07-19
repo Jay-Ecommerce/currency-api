@@ -4,8 +4,10 @@ import {
   UnknownCurrencyError,
   UpstreamError,
   convertAmount,
+  getHistoricalRate,
   getLatestRates,
   getSupportedCurrencies,
+  validateHistoricalDate,
 } from "../lib/currency.js";
 
 export const currencyRoute = new Hono();
@@ -76,6 +78,32 @@ currencyRoute.get("/v1/convert", async (c) => {
 
   try {
     const result = await convertAmount(from.code, to.code, amount);
+    return c.json(result);
+  } catch (err) {
+    if (err instanceof UnknownCurrencyError) {
+      return c.json({ error: "bad_request", message: err.message }, 400);
+    }
+    if (err instanceof UpstreamError) {
+      return c.json({ error: "upstream_error", message: err.message }, 502);
+    }
+    throw err;
+  }
+});
+
+currencyRoute.get("/v1/historical", async (c) => {
+  const dateParam = c.req.query("date");
+  if (!dateParam) return c.json({ error: "bad_request", message: "'date' is required (format YYYY-MM-DD)" }, 400);
+  const dateError = validateHistoricalDate(dateParam);
+  if (dateError) return c.json({ error: "bad_request", message: `'date' ${dateError}` }, 400);
+
+  const from = parseCode(c.req.query("from"));
+  if ("error" in from) return c.json({ error: "bad_request", message: `'from' ${from.error}` }, 400);
+
+  const to = parseCode(c.req.query("to"));
+  if ("error" in to) return c.json({ error: "bad_request", message: `'to' ${to.error}` }, 400);
+
+  try {
+    const result = await getHistoricalRate(dateParam, from.code, to.code);
     return c.json(result);
   } catch (err) {
     if (err instanceof UnknownCurrencyError) {

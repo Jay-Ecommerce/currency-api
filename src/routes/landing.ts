@@ -17,7 +17,7 @@ const STRUCTURED_DATA = {
   "@type": "WebAPI",
   name: "Currency API",
   description:
-    "Real-time currency conversion and exchange-rate API: latest rates, currency conversion, and supported-currency list, sourced from the European Central Bank via Frankfurter.",
+    "Real-time currency conversion and exchange-rate API: latest rates, currency conversion, historical rates, and supported-currency list, sourced from the European Central Bank via Frankfurter.",
   url: "https://currency-api.jay-trading.workers.dev",
   offers: {
     "@type": "Offer",
@@ -38,7 +38,7 @@ const PAGE_HTML = `<!doctype html>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Currency API — Real-Time Exchange Rate &amp; Currency Conversion API</title>
-<meta name="description" content="A fast, reliable currency conversion API and exchange rate API sourced from the European Central Bank via Frankfurter. Latest rates, amount conversion, and a full supported-currency list. Free tier, pay-as-you-grow pricing on RapidAPI." />
+<meta name="description" content="A fast, reliable currency conversion API and exchange rate API sourced from the European Central Bank via Frankfurter. Latest rates, amount conversion, historical rates, and a full supported-currency list. Free tier, pay-as-you-grow pricing on RapidAPI." />
 <link rel="canonical" href="https://currency-api.jay-trading.workers.dev/" />
 <meta property="og:title" content="Currency API — real-time exchange rate &amp; currency conversion API" />
 <meta property="og:description" content="Latest exchange rates, currency conversion, and supported-currency list — ECB-sourced data via Frankfurter, edge-deployed on Cloudflare Workers." />
@@ -66,6 +66,7 @@ const PAGE_HTML = `<!doctype html>
 <ul>
   <li><code>GET /v1/rates</code> — latest exchange rates for a base currency, optionally limited to a symbols list</li>
   <li><code>GET /v1/convert</code> — convert an amount from one currency to another</li>
+  <li><code>GET /v1/historical</code> — exchange rate between two currencies on a specific past date</li>
   <li><code>GET /v1/currencies</code> — list all supported currency codes and names</li>
   <li><code>GET /health</code> — liveness check</li>
 </ul>
@@ -79,6 +80,7 @@ const PAGE_HTML = `<!doctype html>
   <li><strong>Fails loud, not silently wrong</strong> — if the upstream rate source is unreachable, the API returns a clean <code>502</code> instead of serving a stale or fabricated rate. For anything involving money, an honest error beats a silently wrong number.</li>
   <li><strong>Edge-deployed</strong> — runs on Cloudflare Workers, so response times don't depend on which region your users are in.</li>
   <li><strong>One key across sibling APIs</strong> — the same RapidAPI account and billing used here also covers <a href="https://validate-api.jay-trading.workers.dev/">Validate API</a> and <a href="https://qr-api.jay-trading.workers.dev/">QR API</a>, if you need those too.</li>
+  <li><strong>Historical rates</strong> — <code>/v1/historical</code> returns the exchange rate between two currencies on any past date back to 1999-01-04, resolved to the nearest actual trading date rather than guessed.</li>
   <li><strong>How it compares</strong> — general-purpose exchange-rate APIs like exchangerate-api.com, currencyapi.com, and Fixer.io are solid, well-established options with their own free and paid tiers. Currency API's differentiation isn't a bigger feature list — it's ECB-sourced data, transparent failure behavior, and a single RapidAPI subscription that also covers validation and QR-code generation.</li>
 </ul>
 
@@ -86,17 +88,18 @@ const PAGE_HTML = `<!doctype html>
 <ul>
   <li><a href="https://validate-api.jay-trading.workers.dev/">Validate API</a> — IBAN, EU VAT, email, phone, credit card, and password validation.</li>
   <li><a href="https://qr-api.jay-trading.workers.dev/">QR API</a> — QR code generation.</li>
+  <li><a href="https://crypto-toolkit.jay-trading.workers.dev/">Crypto Toolkit</a> — free crypto calculators and guides.</li>
 </ul>
 
 <h2>Changelog</h2>
 <ul>
+  <li><strong>2026-07-19</strong> — Added <code>/v1/historical</code>: exchange rate between two currencies on a specific past date.</li>
   <li><strong>2026-07-11</strong> — Initial launch: latest rates, currency conversion, and supported-currency list endpoints, ECB data via Frankfurter.</li>
 </ul>
 
 <h2>Roadmap</h2>
 <p>Planned, not yet shipped:</p>
 <ul>
-  <li>Historical rate lookups by date</li>
   <li>Batch conversion endpoint</li>
   <li>Webhook rate-change alerts</li>
 </ul>
