@@ -54,7 +54,7 @@ async function getRate(base, target) {
 
 The \`date\` field matters more than people give it credit for — surfacing "rate as of {date}" next to a converted price, rather than presenting it as live, sets the right expectation and avoids a support ticket when someone notices the number doesn't match what their bank showed them an hour later.
 
-[Currency API](https://${CURRENCY_RAPIDAPI_HOST}) is built on exactly this tradeoff: ECB reference rates via Frankfurter, free and keyless, explicit about being once-a-day data rather than pretending to be a live feed.`,
+[Currency API](https://${CURRENCY_RAPIDAPI_HOST}) is built on exactly this tradeoff: ECB reference rates via Frankfurter, free and keyless, explicit about being once-a-day data rather than pretending to be a live feed. Same account also runs [Validate](https://${VALIDATE_RAPIDAPI_HOST}) (IBAN/email/phone/etc. format checks) and [QR API](https://${QR_RAPIDAPI_HOST}) (QR code generation) if useful for the rest of a checkout/invoicing flow.`,
   },
   {
     title: "Why a currency API should return 502, not a stale rate, when the upstream is down",
@@ -79,7 +79,7 @@ async function getRateOrFail(base, target) {
 
 The tradeoff this makes explicit: you're accepting worse availability (a 502 during an upstream outage) in exchange for a hard guarantee that every successful response is a real, current-as-of-its-timestamp rate — never a guess dressed up as data.
 
-This is the one place [Currency API](https://${CURRENCY_RAPIDAPI_HOST})'s "no fabricated data" principle gets tested in practice: if Frankfurter (the ECB rate proxy it uses) is unreachable, the API returns a clean \`502 upstream_error\` instead of quietly serving whatever it last had cached. Same principle sibling API [Validate](https://${VALIDATE_RAPIDAPI_HOST}) applies to its VIES/MX lookups — fail honestly rather than silently degrade on anything where the caller can't tell the difference between fresh and stale.`,
+This is the one place [Currency API](https://${CURRENCY_RAPIDAPI_HOST})'s "no fabricated data" principle gets tested in practice: if Frankfurter (the ECB rate proxy it uses) is unreachable, the API returns a clean \`502 upstream_error\` instead of quietly serving whatever it last had cached. Same principle sibling API [Validate](https://${VALIDATE_RAPIDAPI_HOST}) applies to its VIES/MX lookups — fail honestly rather than silently degrade on anything where the caller can't tell the difference between fresh and stale. Third sibling API on the same account: [QR API](https://${QR_RAPIDAPI_HOST}).`,
   },
   {
     title: "Caching exchange rates correctly: per-day TTL, not per-request memoization",
@@ -109,7 +109,7 @@ One call per base currency per day gets you every target currency's rate in that
 
 Two things worth being careful about: cache the *date the rate was published*, not the date you fetched it (a request right after midnight UTC might still be serving yesterday's ECB publish if today's hasn't landed yet), and don't cache across a process restart without also persisting the date key — a stale in-memory cache that outlives its day is exactly the silent-wrong-number problem you're trying to avoid.
 
-[Currency API](https://${CURRENCY_RAPIDAPI_HOST})'s \`/v1/rates\` endpoint is built for this pattern — pull the whole table once, cache it client-side for the day, and reserve \`/v1/convert\` for one-off single conversions where pulling the whole table would be overkill.`,
+[Currency API](https://${CURRENCY_RAPIDAPI_HOST})'s \`/v1/rates\` endpoint is built for this pattern — pull the whole table once, cache it client-side for the day, and reserve \`/v1/convert\` for one-off single conversions where pulling the whole table would be overkill. Sibling APIs on the same account: [Validate](https://${VALIDATE_RAPIDAPI_HOST}) and [QR API](https://${QR_RAPIDAPI_HOST}).`,
   },
   {
     title: "ISO 4217 currency codes: the edge cases that break naive multi-currency forms",
@@ -130,7 +130,7 @@ function formatAmount(amount, code) {
 
 **Symbol collisions are a UI bug waiting to happen.** \`$\` alone is ambiguous across USD, CAD, AUD, and several others — showing just the symbol without the ISO code next to it (or as a tooltip) is a real source of "wait, is that dollars or my dollars" confusion in any multi-currency UI.
 
-[Currency API](https://${CURRENCY_RAPIDAPI_HOST})'s \`/v1/currencies\` endpoint always reflects the actual current supported set (ECB scope, ~30 major currencies) rather than a list that can go stale — check it instead of hardcoding one, especially if you're validating currency-code input from a form. Sibling API [QR API](https://${QR_RAPIDAPI_HOST}) is useful if that same form flow ever needs a QR code for a payment link.`,
+[Currency API](https://${CURRENCY_RAPIDAPI_HOST})'s \`/v1/currencies\` endpoint always reflects the actual current supported set (ECB scope, ~30 major currencies) rather than a list that can go stale — check it instead of hardcoding one, especially if you're validating currency-code input from a form. Sibling API [QR API](https://${QR_RAPIDAPI_HOST}) is useful if that same form flow ever needs a QR code for a payment link, and [Validate](https://${VALIDATE_RAPIDAPI_HOST}) covers the rest of the form's IBAN/email/phone checks.`,
   },
   {
     title: "Looking up a historical exchange rate correctly (and why 'the rate on that date' is fuzzier than it sounds)",
@@ -150,7 +150,7 @@ async function getHistoricalRate(date, from, to) {
 
 Two failure modes worth guarding against explicitly, not just the happy path: a future date (there's no "historical" rate for a date that hasn't happened) and a date before your data source's coverage starts (ECB/Frankfurter data begins 1999-01-04 — pre-Euro-era rates aren't there). Both should be a clean 400, not a confusing 502 or a silently wrong 200.
 
-[Currency API](https://${CURRENCY_RAPIDAPI_HOST})'s new \`/v1/historical\` endpoint does exactly this: validates the date up front (rejects future/out-of-range/malformed dates with a 400), resolves weekend/holiday dates to the prior business day, and returns which date it actually used — same "fail honestly, don't fabricate" principle as the rest of the API.`,
+[Currency API](https://${CURRENCY_RAPIDAPI_HOST})'s new \`/v1/historical\` endpoint does exactly this: validates the date up front (rejects future/out-of-range/malformed dates with a 400), resolves weekend/holiday dates to the prior business day, and returns which date it actually used — same "fail honestly, don't fabricate" principle as the rest of the API. Sibling APIs on the same account: [Validate](https://${VALIDATE_RAPIDAPI_HOST}) and [QR API](https://${QR_RAPIDAPI_HOST}).`,
   },
 ];
 

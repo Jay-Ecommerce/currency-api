@@ -2,7 +2,7 @@ name: Dev.to weekly article
 
 on:
   schedule:
-    - cron: "0 9 * * 6" # Saturdays 09:00 UTC (validate-api posts Tue, qr-api posts Thu — staggered so the same Dev.to account doesn't post multiple times in one day)
+    - cron: "31 9 * * 6" # Saturdays 09:31 UTC (validate-api posts Tue, qr-api posts Thu — staggered so the same Dev.to account doesn't post multiple times in one day; offset off :00 since round-minute GH Actions schedules see heavy global contention and can be delayed or dropped)
   workflow_dispatch:
     inputs:
       article_index:
